@@ -1,0 +1,39 @@
+# Godot 4.2+ specific ignores
+~*.dll
+
+# Godot 4+ specific ignores
+.godot/
+.nomedia
+
+# Godot-specific ignores
+.import/
+export.cfg
+export_credentials.cfg
+*.tmp
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# Export outputs
+*.exe
+# Uncomment if your project does not version PCK files as runtime dependencies.
+# *.pck
+
+# macOS / scratch
+.DS_Store
+_to_delete/
+
+# LimeZu packs: licensed to us, not redistributable, and ~900 MB.
+# Keep them locally; the game only uses the cut sprites in assets/sprites/.
+assets/third_party/limezu/
+
+# LimeZu Portrait Generator tool (licence: no redistribution; Unity build)
+assets/Portrait Generator*/
+
+# zips for re-uploading contributions
+_handoff/

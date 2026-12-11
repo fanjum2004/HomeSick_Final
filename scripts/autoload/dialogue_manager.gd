@@ -13,6 +13,8 @@ var is_active: bool = false
 var current_dialogue_id: String = ""
 
 var _dialogue_box: Control = null
+## The box the running dialogue is showing in (rooms each have their own box).
+var _active_box: Control = null
 var _lines: Array = []
 var _line_index: int = 0
 var _custom_dialogues: Dictionary = {}
@@ -23,6 +25,10 @@ func register_dialogue_box(box: Control) -> void:
 
 
 func unregister_dialogue_box(box: Control) -> void:
+	# The room (and its box) is going away mid-dialogue: drop that dialogue
+	# so the next room doesn't think one is still on screen.
+	if is_active and box == _active_box:
+		abort()
 	if _dialogue_box == box:
 		_dialogue_box = null
 
@@ -30,10 +36,6 @@ func unregister_dialogue_box(box: Control) -> void:
 ## Register extra room-specific dialogue entries at runtime if teammates want inline data.
 func register_custom_dialogue(dialogue_id: String, lines: Array) -> void:
 	_custom_dialogues[dialogue_id] = lines
-
-
-func has_dialogue(dialogue_id: String) -> bool:
-	return _custom_dialogues.has(dialogue_id) or StoryDialogueData.DIALOGUES.has(dialogue_id)
 
 
 func start_dialogue(dialogue_id: String) -> bool:
@@ -56,12 +58,18 @@ func start_dialogue(dialogue_id: String) -> bool:
 		return false
 
 	is_active = true
+	_active_box = _dialogue_box
 	current_dialogue_id = dialogue_id
 	_lines = lines.duplicate(true)
 	_line_index = 0
 	dialogue_started.emit(dialogue_id)
 	_show_current_line()
 	return true
+
+
+## Shortcut for a single line from the boy (place spots, "too high" messages...).
+func say(dialogue_id: String, text: String) -> bool:
+	return start_inline_dialogue(dialogue_id, [{"speaker": "Boy", "portrait": "boy", "text": text}])
 
 
 func start_inline_dialogue(dialogue_id: String, lines: Array) -> bool:
@@ -87,6 +95,7 @@ func select_choice(choice_index: int) -> void:
 	if choice_index < 0 or choice_index >= choices.size():
 		return
 	var choice: Dictionary = choices[choice_index]
+	GameState.log_dialogue("", str(choice.get("label", "")), true)
 	choice_chosen.emit(current_dialogue_id, choice_index, choice)
 
 	_apply_line_effects(choice)
@@ -105,6 +114,7 @@ func select_choice(choice_index: int) -> void:
 
 func _show_current_line() -> void:
 	var line: Dictionary = _lines[_line_index]
+	GameState.log_dialogue(str(line.get("speaker", "")), str(line.get("text", "")))
 	_apply_line_effects(line)
 	if _dialogue_box and is_instance_valid(_dialogue_box):
 		_dialogue_box.display_line(line)
@@ -131,6 +141,17 @@ func _apply_line_effects(entry: Dictionary) -> void:
 		if act_name == "trigger_ending":
 			GameState.trigger_ending()
 		dialogue_action.emit(act_name, payload)
+
+
+## Stop any dialogue without running its end hooks (used when quitting to the title).
+func abort() -> void:
+	is_active = false
+	_active_box = null
+	current_dialogue_id = ""
+	_lines.clear()
+	_line_index = 0
+	if _dialogue_box and is_instance_valid(_dialogue_box):
+		_dialogue_box.hide_box()
 
 
 func _finish_dialogue() -> void:
